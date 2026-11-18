@@ -217,6 +217,13 @@ build_tar_excludes() {
     exclude_opts+=(--exclude='__pycache__')
     exclude_opts+=(--exclude='*.pyc')
 
+    # Tessera (~/projects/tessera) firmware build caches: several GB, rebuilt automatically.
+    # Its layouts (data/screens.json, data/updates.json) and device YAML (esphome/) are still backed up.
+    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/build')
+    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/esphome')
+    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/idf')
+    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/platformio')
+
     # Add custom exclusions from file
     if [[ -n "$EXCLUDE_FILE" && -f "$EXCLUDE_FILE" ]]; then
         log_info "Loading exclusions from $EXCLUDE_FILE" >&2

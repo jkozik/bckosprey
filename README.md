@@ -9,6 +9,8 @@ osprey is a critical infrastructure node running:
 - **Home Assistant** (Docker) — home automation
 - **Zabbix Proxy** (Docker) — relays monitoring data to the Zabbix server
 - **cloudflared** — Cloudflare tunnel client
+- **Mosquitto** (Docker, `~/projects/osprey-mqtt`) — MQTT broker bridged to the Naperville weewx feed
+- **Tessera** (Docker, `~/projects/tessera`) — manager for the M5Stack Tab5 weather display
 - **Dynamic DNS** — cronjob keeping `ddns.jackkozik.net` current
 - **Dual-network bridge** — `ens18` (main LAN 192.168.0.x / Quantum Fiber) and `wls16` (IoT/Naboo 192.168.10.x via WiFi)
 
@@ -29,6 +31,7 @@ Large or reconstructible files are excluded to keep archives small:
 
 - `home-assistant_v2.db*` — HA recorder SQLite database (can be gigabytes)
 - `deps/`, `__pycache__/`, `*.pyc` — Python dependencies
+- `~/projects/tessera/data/{build,esphome,idf,platformio}` — Tessera firmware build caches (several GB, rebuilt automatically)
 - Standard system paths: `/tmp`, `/proc`, `/sys`, `/dev`, `/var/cache`, etc.
 
 ## Archive Storage
