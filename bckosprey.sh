@@ -421,11 +421,21 @@ snapshot_service_state "$STATE_FILE"
 # Create the tar.gz archive (includes state snapshot)
 if create_backup "$BACKUP_FILE" "$STATE_FILE"; then
 
-    # Push archive to Synology NAS
-    sync_to_synology "$BACKUP_FILE"
+    # Push archive to Synology NAS. A failed copy must not stop the script here
+    # (set -e), or the status file would keep yesterday's 0 and Zabbix would see "OK".
+    SYNC_OK=true
+    sync_to_synology "$BACKUP_FILE" || SYNC_OK=false
 
     # Rotate old archives and logs
     cleanup_old_backups
+
+    if [[ "$SYNC_OK" != true ]]; then
+        log_error "Local archive is OK, but the Synology copy FAILED for ${BACKUP_NAME}!"
+        log_error "  Archive: $BACKUP_FILE"
+        log_error "  See log: $LOG_FILE"
+        echo "2" > "$STATUS_FILE"
+        exit 2
+    fi
 
     log_info "=========================================="
     log_info "Backup completed successfully!"

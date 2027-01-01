@@ -89,7 +89,7 @@ Defined in `/etc/zabbix/zabbix_agent.d/bckosprey.conf`:
 # Age in seconds of the newest backup archive
 UserParameter=bckosprey.backup.age,find /home/jkozik/backups/osprey -maxdepth 1 -name "osprey.*.tar.gz" -printf "%T@\n" 2>/dev/null | sort -n | tail -1 | awk '{if ($1) printf "%d", systime()-$1; else print 999999}'
 
-# Exit status of last backup run (0=success, 1=failed, 99=never ran)
+# Exit status of last backup run (0=success, 1=archive failed, 2=archive OK but Synology copy failed, 99=never ran)
 UserParameter=bckosprey.backup.status,if [ -f /home/jkozik/backups/osprey/last_backup_status ]; then cat /home/jkozik/backups/osprey/last_backup_status; else echo 99; fi
 ```
 
@@ -107,6 +107,8 @@ UserParameter=bckosprey.backup.status,if [ -f /home/jkozik/backups/osprey/last_b
 | Osprey backup has not run in 25 hours | `last(/osprey/bckosprey.backup.age)>90000` | Average |
 | Osprey backup last run failed | `last(/osprey/bckosprey.backup.status)<>0` | High |
 
+**Status 2** (added 2026-12-27): the local archive is good but the copy to the Synology failed. The "last run failed" trigger fires on any non-zero value, so it needs no change. Before this, a failed copy left the old `0` in place. To troubleshoot, see the newest log in `/var/log/bckosprey/`.
+
 **Switching to weekly monitoring:** change the age trigger threshold from `90000` (25 hours) to `608400` (169 hours).
 
 ## Files
@@ -119,7 +121,7 @@ UserParameter=bckosprey.backup.status,if [ -f /home/jkozik/backups/osprey/last_b
 /home/jkozik/backups/osprey/
 ├── osprey.YYYYMMDD.HHMMSS.tar.gz   # Backup archives (last 5 kept)
 ├── service_state_*.txt              # Live state snapshots (last 5 kept)
-└── last_backup_status               # Exit status of last run (0 or 1)
+└── last_backup_status               # Exit status of last run (0, 1 or 2)
 
 /var/log/bckosprey/
 └── backup_YYYYMMDD_HHMMSS.log      # Run logs (last 10 kept)
