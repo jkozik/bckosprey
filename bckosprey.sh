@@ -13,6 +13,8 @@
 #                - Dynamic DNS cronjob/scripts
 #                - System config (/etc) including network (ens18, wls16/Naboo IoT)
 #                - Zabbix agent configuration
+#                - Mosquitto (Docker, ~/projects/osprey-mqtt)
+#                - Tab5 weather dashboard (Docker, ~/projects/esphomescwvue)
 #
 #              Backed-up directories:
 #                /home/jkozik/projects   - Docker Compose files, .env, scripts
@@ -217,12 +219,10 @@ build_tar_excludes() {
     exclude_opts+=(--exclude='__pycache__')
     exclude_opts+=(--exclude='*.pyc')
 
-    # Tessera (~/projects/tessera) firmware build caches: several GB, rebuilt automatically.
-    # Its layouts (data/screens.json, data/updates.json) and device YAML (esphome/) are still backed up.
-    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/build')
-    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/esphome')
-    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/idf')
-    exclude_opts+=(--exclude='home/jkozik/projects/tessera/data/platformio')
+    # Tab5 weather dashboard (~/projects/esphomescwvue): ESPHome build output (1+ GB, recreated by every
+    # compile) and radar frames (replaced every few minutes). Its YAML, secrets.yaml and .env are backed up.
+    exclude_opts+=(--exclude='home/jkozik/projects/esphomescwvue/config/.esphome')
+    exclude_opts+=(--exclude='home/jkozik/projects/esphomescwvue/radar/www')
 
     # Add custom exclusions from file
     if [[ -n "$EXCLUDE_FILE" && -f "$EXCLUDE_FILE" ]]; then
@@ -265,6 +265,10 @@ create_backup() {
     fi
 
     log_info "Starting compression (this may take a while)..."
+
+    # The archive holds passwords (.env, secrets.yaml, /etc/shadow): create it readable by root only.
+    # The directory and status file stay readable, because the Zabbix agent checks them.
+    install -m 600 /dev/null "$backup_file"
 
     tar czf "$backup_file" \
         "${exclude_opts[@]}" \
@@ -314,7 +318,8 @@ sync_to_synology() {
         return 0
     fi
 
-    rsync -av --progress \
+    # --chmod: local archives are root-only (600); keep the NAS copies' mode as it always was
+    rsync -av --progress --chmod=F644 \
         -e "ssh -i $SSH_KEY -p $SSH_PORT -o StrictHostKeyChecking=no" \
         "$backup_file" \
         "${SYNOLOGY_USER}@${SYNOLOGY_HOST}::${SYNOLOGY_MODULE}" 2>&1 | tee -a "${LOG_FILE}"
@@ -342,6 +347,9 @@ cleanup_old_backups() {
         log_info "  Removing old backup: $old_backup"
         rm -f "$old_backup"
     done
+
+    # Archives made before 2027-01-01 were world-readable
+    chmod 600 ${BACKUP_NAME}.*.tar.gz
 
     log_info "Cleaning up old logs (keeping last 10)..."
     cd "$LOG_DIR"

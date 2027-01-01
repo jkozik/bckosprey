@@ -10,7 +10,7 @@ osprey is a critical infrastructure node running:
 - **Zabbix Proxy** (Docker) — relays monitoring data to the Zabbix server
 - **cloudflared** — Cloudflare tunnel client
 - **Mosquitto** (Docker, `~/projects/osprey-mqtt`) — MQTT broker bridged to the Naperville weewx feed
-- **Tessera** (Docker, `~/projects/tessera`) — manager for the M5Stack Tab5 weather display
+- **Tab5 weather dashboard** (Docker, `~/projects/esphomescwvue`) — ESPHome firmware and KTBW radar frames for the M5Stack Tab5
 - **Dynamic DNS** — cronjob keeping `ddns.jackkozik.net` current
 - **Dual-network bridge** — `ens18` (main LAN 192.168.0.x / Quantum Fiber) and `wls16` (IoT/Naboo 192.168.10.x via WiFi)
 
@@ -31,12 +31,12 @@ Large or reconstructible files are excluded to keep archives small:
 
 - `home-assistant_v2.db*` — HA recorder SQLite database (can be gigabytes)
 - `deps/`, `__pycache__/`, `*.pyc` — Python dependencies
-- `~/projects/tessera/data/{build,esphome,idf,platformio}` — Tessera firmware build caches (several GB, rebuilt automatically)
+- `~/projects/esphomescwvue/config/.esphome` and `radar/www` — Tab5 firmware build output (over 1 GB) and radar frames, recreated automatically
 - Standard system paths: `/tmp`, `/proc`, `/sys`, `/dev`, `/var/cache`, etc.
 
 ## Archive Storage
 
-Archives are stored locally at `/home/jkozik/backups/osprey/` and rsynced to a **Synology RS820+ NAS** at `synology.kozik.net::NetBackup/osprey`. The last 5 local archives are retained; older ones are pruned automatically.
+Archives are stored locally at `/home/jkozik/backups/osprey/` and rsynced to a **Synology RS820+ NAS** at `synology.kozik.net::NetBackup/osprey`. The last 5 local archives are retained; older ones are pruned automatically. Local archives contain passwords, so they are readable by root only (mode 600).
 
 ## Usage
 
